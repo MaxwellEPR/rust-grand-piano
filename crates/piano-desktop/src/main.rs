@@ -112,14 +112,14 @@ fn main() {
 }
 
 fn locate_web_root() -> PathBuf {
-    let candidates = [
-        PathBuf::from("web"),
-        PathBuf::from("../../web"),
-        env::current_exe()
-            .ok()
-            .and_then(|p| p.parent().map(|d| d.join("../../web")))
-            .unwrap_or_else(|| PathBuf::from("web")),
-    ];
+    let exe_dir = env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    let mut candidates = vec![PathBuf::from("web"), PathBuf::from("../../web")];
+    if let Some(ref d) = exe_dir {
+        candidates.push(d.join("web"));
+        candidates.push(d.join("../../web"));
+    }
     for c in candidates {
         if c.join("index.html").exists() {
             return c;
@@ -251,7 +251,7 @@ fn open_desktop_app_window(url: &str) {
     #[cfg(target_os = "macos")]
     {
         let chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-        if Path::new(chrome).exists() {
+        if std::path::Path::new(chrome).exists() {
             let _ = Command::new(chrome)
                 .arg(format!("--app={}", url))
                 .arg("--window-size=1280,760")
@@ -262,9 +262,13 @@ fn open_desktop_app_window(url: &str) {
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = Command::new("cmd")
-            .args(["/C", "start", "msedge", &format!("--app={}", url)])
-            .spawn();
+        let app_arg = format!("--app={}", url);
+        let status = Command::new("cmd")
+            .args(["/C", "start", "", "msedge", &app_arg])
+            .status();
+        if status.map(|s| !s.success()).unwrap_or(true) {
+            let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+        }
     }
     #[cfg(target_os = "linux")]
     {
@@ -397,18 +401,45 @@ fn handle_http_connection(
     }
     let file_path = state.web_root.join(rel);
     if let Ok(bytes) = fs::read(&file_path) {
-        let mime = match file_path.extension().and_then(|e| e.to_str()) {
-            Some("html") => "text/html; charset=utf-8",
-            Some("css") => "text/css; charset=utf-8",
-            Some("js") => "application/javascript; charset=utf-8",
-            Some("wasm") => "application/wasm",
-            Some("webmanifest" | "json") => "application/manifest+json; charset=utf-8",
-            Some("svg") => "image/svg+xml",
-            _ => "application/octet-stream",
-        };
+        let mime = mime_for_path(rel);
         write_response(&mut stream, "200 OK", mime, &bytes)
+    } else if let Some(embedded) = embedded_web_asset(rel) {
+        let mime = mime_for_path(rel);
+        write_response(&mut stream, "200 OK", mime, embedded)
     } else {
         write_response(&mut stream, "404 Not Found", "text/plain", b"Not Found")
+    }
+}
+
+fn mime_for_path(rel: &str) -> &'static str {
+    if rel.ends_with(".html") {
+        "text/html; charset=utf-8"
+    } else if rel.ends_with(".css") {
+        "text/css; charset=utf-8"
+    } else if rel.ends_with(".js") {
+        "application/javascript; charset=utf-8"
+    } else if rel.ends_with(".wasm") {
+        "application/wasm"
+    } else if rel.ends_with(".webmanifest") || rel.ends_with(".json") {
+        "application/manifest+json; charset=utf-8"
+    } else if rel.ends_with(".svg") {
+        "image/svg+xml"
+    } else {
+        "application/octet-stream"
+    }
+}
+
+fn embedded_web_asset(rel: &str) -> Option<&'static [u8]> {
+    match rel {
+        "index.html" => Some(include_bytes!("../../../web/index.html")),
+        "style.css" => Some(include_bytes!("../../../web/style.css")),
+        "app.js" => Some(include_bytes!("../../../web/app.js")),
+        "js_engine.js" => Some(include_bytes!("../../../web/js_engine.js")),
+        "repertoire_data.js" => Some(include_bytes!("../../../web/repertoire_data.js")),
+        "piano_wasm.wasm" => Some(include_bytes!("../../../web/piano_wasm.wasm")),
+        "manifest.webmanifest" => Some(include_bytes!("../../../web/manifest.webmanifest")),
+        "sw.js" => Some(include_bytes!("../../../web/sw.js")),
+        _ => None,
     }
 }
 

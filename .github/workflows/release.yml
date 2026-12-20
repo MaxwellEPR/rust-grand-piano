@@ -1,0 +1,140 @@
+name: Build & Release (Windows / macOS / Linux / Web)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux-and-wasm:
+    name: Linux x64 + Rust Wasm + Offline HTML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
+
+      - name: Install Rust toolchain & wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Run DSP & Yamaha C5 Sampler Unit Tests
+        run: cargo test -p piano-dsp --release
+
+      - name: Build Rust WebAssembly DSP & Standalone Offline HTML
+        run: |
+          cargo build --release --target wasm32-unknown-unknown -p piano-wasm
+          cp target/wasm32-unknown-unknown/release/piano_wasm.wasm web/piano_wasm.wasm
+          python3 tools/build_standalone.py dist/concert_rust_piano.html
+
+      - name: Build Single-File Linux x64 Desktop Binary
+        run: |
+          cargo build --release -p piano-desktop
+          mkdir -p staging
+          cp target/release/piano-desktop staging/concert-piano-linux-x64
+          chmod +x staging/concert-piano-linux-x64
+          tar -C staging -czf staging/concert-piano-linux-x64.tar.gz concert-piano-linux-x64
+          cp dist/concert_rust_piano.html staging/concert_rust_piano.html
+
+      - name: Upload Linux & Web Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-and-web
+          path: |
+            staging/concert-piano-linux-x64.tar.gz
+            staging/concert_rust_piano.html
+
+  build-windows:
+    name: Windows x64 (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Single-File Windows x64 Executable
+        shell: bash
+        run: |
+          cargo build --release -p piano-desktop
+          mkdir -p staging
+          cp target/release/piano-desktop.exe staging/concert-piano-windows-x64.exe
+
+      - name: Upload Windows Executable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-x64
+          path: staging/concert-piano-windows-x64.exe
+
+  build-macos:
+    name: macOS Universal (Apple Silicon + Intel)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (arm64 + x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Build & Lipo Universal macOS Binary
+        run: |
+          cargo build --release -p piano-desktop --target aarch64-apple-darwin
+          cargo build --release -p piano-desktop --target x86_64-apple-darwin
+          mkdir -p staging
+          lipo -create \
+            target/aarch64-apple-darwin/release/piano-desktop \
+            target/x86_64-apple-darwin/release/piano-desktop \
+            -output staging/concert-piano-macos-universal
+          chmod +x staging/concert-piano-macos-universal
+          cd staging && zip -q concert-piano-macos-universal.zip concert-piano-macos-universal
+
+      - name: Upload macOS Universal Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-universal
+          path: staging/concert-piano-macos-universal.zip
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-linux-and-wasm, build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          ls -lh release-assets/
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-assets/* --clobber
+          else
+            gh release create "$TAG_NAME" release-assets/* \
+              --title "CONCERT Classical Grand Piano $TAG_NAME (Yamaha C5 · Pure Rust)" \
+              --notes "## CONCERT 古典三角钢琴模拟器 $TAG_NAME
+
+          内置录音室实录 **Yamaha C5 三角钢琴**全 88 键 30 音区立体声采样，纯 Rust 单文件原生应用（零 Electron、零外部依赖）：
+
+          - **Windows (64-bit)**: 下载 \`concert-piano-windows-x64.exe\` 双击直接运行（单文件内嵌全部真琴采样与界面）
+          - **macOS (Apple Silicon + Intel 通用版)**: 下载 \`concert-piano-macos-universal.zip\` 解压运行
+          - **Linux (x86_64)**: 下载 \`concert-piano-linux-x64.tar.gz\` 解压运行（需系统含 \`libasound2\`）
+          - **全平台离线单文件网页版**: 下载 \`concert_rust_piano.html\` 用任意浏览器双击打开即可离线弹奏"
+          fi
