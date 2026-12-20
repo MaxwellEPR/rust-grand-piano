@@ -1,0 +1,18 @@
+{
+  "name": "CONCERT // Rust 音乐厅三角钢琴模拟器",
+  "short_name": "CONCERT Piano",
+  "description": "基于纯 Rust 物理建模 DSP (WebAssembly + cpal 原生音频) 的三角钢琴模拟器与瀑布流跟弹工作站",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#131417",
+  "theme_color": "#181a1e",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%2316181c'/%3E%3Crect x='18' y='26' width='92' height='6' rx='2' fill='%23992e24'/%3E%3Crect x='18' y='34' width='21' height='68' rx='3' fill='%23f4f1ea'/%3E%3Crect x='41' y='34' width='21' height='68' rx='3' fill='%23f4f1ea'/%3E%3Crect x='64' y='34' width='21' height='68' rx='3' fill='%23d99b38'/%3E%3Crect x='87' y='34' width='23' height='68' rx='3' fill='%23f4f1ea'/%3E%3Crect x='33' y='34' width='13' height='42' rx='2' fill='%231c1e22'/%3E%3Crect x='57' y='34' width='13' height='42' rx='2' fill='%231c1e22'/%3E%3Crect x='81' y='34' width='13' height='42' rx='2' fill='%231c1e22'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

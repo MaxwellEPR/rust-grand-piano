@@ -1,0 +1,522 @@
+/*
+ * CONCERT // Rust Physical-Modeling Grand Piano Studio
+ * Steinway & Atelier Hardware Aesthetic (Zero Purple, Tactile 3D Ivory/Ebony Keybed)
+ */
+
+:root {
+  --bg-hall: #111316;
+  --bg-chassis: #181a1f;
+  --bg-surface: #21242b;
+  --bg-surface-hover: #2b2f38;
+  --border-hairline: #2c303a;
+  --border-strong: #3d4350;
+
+  --text-main: #f0ede6;
+  --text-secondary: #9da3ae;
+  --text-muted: #686f7c;
+
+  --brass-gold: #d89a36;
+  --brass-gold-soft: rgba(216, 154, 54, 0.22);
+  --jade-teal: #28a891;
+  --jade-teal-soft: rgba(40, 168, 145, 0.22);
+  --crimson-felt: #8a261f;
+  --rec-red: #d93c32;
+
+  --ivory-top: #faf8f2;
+  --ivory-bottom: #ebe6da;
+  --ivory-edge: #cfc8b8;
+  --ivory-active: #f3d299;
+  --ebony-top: #262930;
+  --ebony-bottom: #131519;
+  --ebony-active: #b87b20;
+
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-hall);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.studio-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Top Hardware Console */
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--bg-chassis);
+  border-bottom: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+  z-index: 15;
+}
+
+.brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.engine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brass-gold);
+}
+
+.engine-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--jade-teal);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+.instrument-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.instrument-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.inst-btn {
+  appearance: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.inst-btn:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-main);
+}
+
+.inst-btn.active {
+  background: var(--brass-gold);
+  border-color: var(--brass-gold);
+  color: #141518;
+  font-weight: 650;
+}
+
+.utility-cluster {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scope-display {
+  width: 76px;
+  height: 26px;
+  background: var(--bg-hall);
+  border: 1px solid var(--border-hairline);
+  border-radius: 5px;
+  display: none;
+}
+
+@media (min-width: 820px) {
+  .scope-display {
+    display: block;
+  }
+}
+
+.ctrl-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.ctrl-btn:hover {
+  background: var(--bg-surface-hover);
+}
+
+.ctrl-btn.active {
+  background: var(--text-main);
+  color: var(--bg-chassis);
+  border-color: var(--text-main);
+}
+
+.ctrl-btn.teal-active {
+  background: var(--jade-teal);
+  border-color: var(--jade-teal);
+  color: #0e1214;
+  font-weight: 650;
+}
+
+.ctrl-btn.recording {
+  background: var(--rec-red);
+  border-color: var(--rec-red);
+  color: #ffffff;
+  font-family: var(--font-mono);
+}
+
+/* Second Row: Repertoire, Practice Controls, Pedal & Parameters */
+.performance-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 7px 14px;
+  background: #15171c;
+  border-bottom: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+  z-index: 12;
+}
+
+.song-controls,
+.param-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.song-controls::-webkit-scrollbar,
+.param-controls::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-select {
+  appearance: none;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.param-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.param-pill input[type="range"] {
+  width: 64px;
+  accent-color: var(--brass-gold);
+  cursor: pointer;
+}
+
+.mono-readout {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quick Chord Pad Companion Strip (Collapsible) */
+.chord-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  background: #131519;
+  border-bottom: 1px solid var(--border-hairline);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.chord-strip.hidden {
+  display: none;
+}
+
+.chord-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.chord-pad-btn {
+  appearance: none;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-chassis);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.06s ease;
+}
+
+.chord-pad-btn:hover {
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+
+.chord-pad-btn:active,
+.chord-pad-btn.playing {
+  background: var(--brass-gold-soft);
+  border-color: var(--brass-gold);
+  color: var(--brass-gold);
+  transform: translateY(1px);
+}
+
+/* Waterfall Visualizer Stage */
+.waterfall-stage {
+  position: relative;
+  flex: 1;
+  min-height: 140px;
+  background: radial-gradient(circle at 50% 95%, #1b1e25 0%, #0f1114 75%);
+  overflow: hidden;
+}
+
+#waterfall-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-overlay {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.wait-prompt-pill {
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(24, 26, 31, 0.92);
+  border: 1px solid var(--jade-teal);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 550;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.wait-prompt-pill.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-msg {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--text-main);
+  color: var(--bg-chassis);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.toast-msg.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Classic Steinway Crimson Wool Felt Rail */
+.felt-rail {
+  height: 6px;
+  width: 100%;
+  background: linear-gradient(180deg, #5e1712 0%, var(--crimson-felt) 50%, #4a110d 100%);
+  border-top: 1px solid #2b0b09;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+/* Realistic 3D Tactile Piano Keybed */
+.keybed-wrapper {
+  position: relative;
+  width: 100%;
+  height: 215px;
+  background: #0c0d0f;
+  flex-shrink: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+@media (max-height: 600px) {
+  .keybed-wrapper {
+    height: 172px;
+  }
+}
+
+.piano-key {
+  position: absolute;
+  top: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+  touch-action: none;
+  transition: transform 0.04s ease, background 0.05s ease, box-shadow 0.05s ease;
+}
+
+.piano-key.white {
+  height: 100%;
+  z-index: 1;
+  background: linear-gradient(180deg, var(--ivory-top) 0%, var(--ivory-bottom) 93%, var(--ivory-edge) 100%);
+  border-right: 1px solid #c5bfb2;
+  border-left: 1px solid #ffffff;
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.35);
+  color: #4b4f58;
+}
+
+.piano-key.white.pressed {
+  background: linear-gradient(180deg, #f8e8c8 0%, var(--ivory-active) 100%);
+  transform: translateY(3px);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), inset 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.piano-key.white.guide-wait {
+  background: linear-gradient(180deg, #d7f5ef 0%, #86decb 100%);
+}
+
+.piano-key.black {
+  height: 63%;
+  z-index: 3;
+  background: linear-gradient(180deg, #323640 0%, var(--ebony-top) 18%, var(--ebony-bottom) 92%);
+  border-left: 1px solid #3c404d;
+  border-right: 1px solid #0b0c0e;
+  border-bottom: 5px solid #090a0c;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 5px 8px rgba(0, 0, 0, 0.52);
+  color: #aeb4c0;
+  padding-bottom: 6px;
+}
+
+.piano-key.black.pressed {
+  background: linear-gradient(180deg, #dfa23e 0%, var(--ebony-active) 100%);
+  border-bottom-width: 2px;
+  transform: translateY(2px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  color: #141518;
+}
+
+.piano-key.black.guide-wait {
+  background: linear-gradient(180deg, #36c4aa 0%, #1c8572 100%);
+  color: #0d1212;
+}
+
+.key-shortcut {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.1;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.07);
+  margin-bottom: 2px;
+  pointer-events: none;
+}
+
+.piano-key.black .key-shortcut {
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 10px;
+}
+
+.key-note {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.hide-labels .key-shortcut {
+  display: none;
+}

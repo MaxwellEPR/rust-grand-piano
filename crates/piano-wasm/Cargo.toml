@@ -1,0 +1,11 @@
+[package]
+name = "piano-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency WebAssembly cdylib wrapper for piano-dsp"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+piano-dsp = { path = "../piano-dsp" }

@@ -1,0 +1,10 @@
+[package]
+name = "piano-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust Desktop Grand Piano Simulator (cpal low-latency OS audio + midir hardware USB MIDI + embedded studio UI)"
+
+[dependencies]
+piano-dsp = { path = "../piano-dsp" }
+cpal = "0.15"
+midir = "0.10"

@@ -1,0 +1,8 @@
+[package]
+name = "piano-dsp"
+version = "0.1.0"
+edition = "2021"
+description = "Pure Rust physical-modeling grand piano DSP engine, classical sequencer, and 16-bit WAV recorder"
+
+[dependencies]
+nanomp3 = { version = "0.2.0", default-features = false, features = ["std"] }

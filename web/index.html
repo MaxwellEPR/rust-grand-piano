@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CONCERT // Rust 物理建模三角钢琴模拟器</title>
+  <meta name="description" content="基于纯 Rust 物理建模音频 DSP (WebAssembly + cpal 原生音频) 的三角钢琴模拟器。内置双向 60fps 瀑布流、5 首古典名曲自动演奏与跟弹等待教学、延音踏板及无损 WAV 录音导出。" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316181c'/%3E%3Crect x='4' y='6' width='24' height='2' fill='%23992e24'/%3E%3Crect x='4' y='9' width='7' height='18' rx='1' fill='%23f4f1ea'/%3E%3Crect x='12.5' y='9' width='7' height='18' rx='1' fill='%23d89a36'/%3E%3Crect x='21' y='9' width='7' height='18' rx='1' fill='%23f4f1ea'/%3E%3Crect x='9' y='9' width='4.5' height='11' rx='1' fill='%231c1e22'/%3E%3Crect x='18.5' y='9' width='4.5' height='11' rx='1' fill='%231c1e22'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Row 1: Studio Brand, 4 Rust Physical-Modeled Instruments & Master Recorder -->
+    <header class="console-header">
+      <div class="brand-cluster">
+        <h1 class="brand-title">CONCERT</h1>
+        <span id="engine-status-badge" class="engine-badge" title="纯 Rust 物理建模 DSP 引擎状态">
+          <span class="engine-dot"></span>
+          <span id="engine-status-text">RUST WASM DSP</span>
+        </span>
+      </div>
+
+      <nav class="instrument-strip" aria-label="古典原声钢琴音色">
+        <button id="inst-0" class="inst-btn active" data-inst="0" type="button" title="Yamaha C5 三角钢琴录音室原声采样（最标准自然的古典钢琴音）">古典三角钢琴</button>
+        <button id="inst-1" class="inst-btn" data-inst="1" type="button" title="全开盖音乐会大钢琴（声场更宽阔明亮）">音乐厅大钢琴</button>
+        <button id="inst-2" class="inst-btn" data-inst="2" type="button" title="温暖柔和的毛毡锤古典立式钢琴（适合夜曲与安静弹奏）">柔和古典立式琴</button>
+        <button id="inst-3" class="inst-btn" data-inst="3" type="button" title="清晰干脆的室内乐独奏钢琴（适合巴赫与莫扎特快板）">明亮独奏钢琴</button>
+      </nav>
+
+      <div class="utility-cluster">
+        <canvas id="scope-canvas" class="scope-display" width="152" height="52" aria-label="实时声波示波器"></canvas>
+        <button id="btn-rec-wav" class="ctrl-btn" type="button" title="使用 Rust WAV 编码器录制并导出 16-bit 无损立体声">● 录音</button>
+        <button id="btn-dl-source" class="ctrl-btn" type="button" title="一键打包下载完整 Rust Cargo 源码 + Yamaha C5 采样库 (.zip)">⬇ 源码</button>
+        <button id="btn-chord-strip" class="ctrl-btn" type="button" title="展开 / 收起智能和弦伴奏垫">和弦垫</button>
+        <button id="btn-key-labels" class="ctrl-btn active" type="button" title="显示 / 隐藏键盘按键提示">键位提示</button>
+        <button id="btn-install-pwa" class="ctrl-btn" type="button" style="display:none;" title="安装为独立桌面应用">安装到桌面</button>
+      </div>
+    </header>
+
+    <!-- Row 2: Classical Repertoire Sequencer, Practice Teacher, Damper Pedal & Acoustic Controls -->
+    <section class="performance-bar" aria-label="曲库跟弹与声学控制">
+      <div class="song-controls">
+        <select id="select-song" class="studio-select" aria-label="古典名曲曲库"></select>
+        <button id="btn-auto-play" class="ctrl-btn" type="button" title="自动音乐厅示范演奏">自动演奏</button>
+        <button id="btn-wait-practice" class="ctrl-btn" type="button" title="瀑布流跟弹模式：左手自动伴奏，右手等待你按下对应琴键">跟弹教学</button>
+        <button id="btn-stop-song" class="ctrl-btn" type="button" style="display:none;">停止</button>
+        <div class="param-pill" title="曲目进度（可拖拽跳转）">
+          <span id="song-progress-text" class="mono-readout">00%</span>
+          <input id="slider-song-seek" type="range" min="0" max="100" step="0.5" value="0" aria-label="曲目进度" />
+        </div>
+      </div>
+
+      <div class="param-controls">
+        <button id="btn-sustain-pedal" class="ctrl-btn" type="button" title="按住空格键 (Space) 踩下延音踏板，或点击锁定">
+          延音踏板 [Space]
+        </button>
+
+        <div class="param-pill">
+          <label for="slider-bpm">速度</label>
+          <input id="slider-bpm" type="range" min="42" max="176" step="1" value="76" />
+          <span id="val-bpm" class="mono-readout">76</span>
+        </div>
+
+        <button id="btn-metronome" class="ctrl-btn" type="button" title="木鱼节拍器开关">节拍器</button>
+
+        <div class="param-pill">
+          <label for="slider-reverb">大厅混响</label>
+          <input id="slider-reverb" type="range" min="0" max="100" step="1" value="18" />
+          <span id="val-reverb" class="mono-readout">18%</span>
+        </div>
+
+        <div class="param-pill">
+          <span>八度</span>
+          <button id="btn-oct-down" class="ctrl-btn" type="button" style="height:20px; padding:0 6px;">-</button>
+          <span id="val-octave" class="mono-readout">C3</span>
+          <button id="btn-oct-up" class="ctrl-btn" type="button" style="height:20px; padding:0 6px;">+</button>
+        </div>
+
+        <select id="select-key-count" class="studio-select" aria-label="琴键显示数量">
+          <option value="25">25 键 (紧凑)</option>
+          <option value="37">37 键 (3组)</option>
+          <option value="49" selected>49 键 (标准)</option>
+          <option value="61">61 键 (全幅)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Optional One-Click Lush Chord Companion Strip -->
+    <section id="chord-companion-strip" class="chord-strip hidden" aria-label="一键和弦伴奏垫">
+      <span style="font-size:12px; color:var(--text-muted); white-space:nowrap;">一键和弦伴奏:</span>
+      <button class="chord-pad-btn" data-chord="48,55,60,64,67,71" type="button">Cmaj9</button>
+      <button class="chord-pad-btn" data-chord="45,52,57,60,64,67" type="button">Am9</button>
+      <button class="chord-pad-btn" data-chord="41,48,57,60,64,69" type="button">Fmaj9</button>
+      <button class="chord-pad-btn" data-chord="43,50,55,59,64,69" type="button">G13</button>
+      <button class="chord-pad-btn" data-chord="50,57,60,64,69" type="button">Dm9</button>
+      <button class="chord-pad-btn" data-chord="40,47,55,59,62,67" type="button">Em7</button>
+      <button class="chord-pad-btn" data-chord="44,51,56,60,63,67" type="button">Abmaj7</button>
+      <button class="chord-pad-btn" data-chord="43,50,55,60,62,67" type="button">Gsus4</button>
+    </section>
+
+    <!-- 60fps Bidirectional Waterfall Visualizer Stage -->
+    <main class="waterfall-stage" aria-label="实时音符瀑布流舞台">
+      <canvas id="waterfall-canvas"></canvas>
+
+      <div class="hud-overlay">
+        <span id="polyphony-readout" class="mono-readout">0 VOICES · 双排键盘: 左手 Z-M / 右手 Q-]</span>
+        <div id="wait-note-prompt" class="wait-prompt-pill">等待按下高亮琴键…</div>
+      </div>
+
+      <div id="studio-toast" class="toast-msg" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- Iconic Steinway Crimson Wool Felt Strip -->
+    <div class="felt-rail" aria-hidden="true"></div>
+
+    <!-- 3D Tactile Ivory & Ebony Piano Keybed -->
+    <section id="piano-keybed" class="keybed-wrapper" aria-label="三角钢琴键盘"></section>
+  </div>
+
+  <script src="./repertoire_data.js"></script>
+  <script src="./js_engine.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
